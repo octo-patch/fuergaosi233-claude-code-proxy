@@ -132,19 +132,19 @@ def convert_claude_to_openai(
         else:
             openai_request["tool_choice"] = "auto"
 
-    if minimax and openai_model in {"MiniMax-M3.1-Flash", "MiniMax-M3"}:
+    if minimax and openai_model in {"MiniMax-M4", "MiniMax-M3.1-Flash", "MiniMax-M3"}:
         thinking = claude_request.thinking
         if thinking is not None:
             thinking_type = thinking.type or ("adaptive" if thinking.enabled else "disabled")
             if thinking_type == "enabled":
                 thinking_type = "adaptive"
-            if openai_model == "MiniMax-M3.1-Flash" and thinking_type == "disabled":
-                raise HTTPException(status_code=400, detail="MiniMax-M3.1-Flash requires adaptive thinking")
+            if openai_model in {"MiniMax-M4", "MiniMax-M3.1-Flash"} and thinking_type == "disabled":
+                raise HTTPException(status_code=400, detail=f"{openai_model} requires adaptive thinking")
             openai_request["extra_body"] = {"thinking": {"type": thinking_type}}
         effort = (claude_request.output_config or {}).get("effort")
-        if openai_model == "MiniMax-M3.1-Flash" and effort is not None:
+        if openai_model in {"MiniMax-M4", "MiniMax-M3.1-Flash"} and effort is not None:
             if not isinstance(effort, str) or effort not in {"low", "medium", "high", "xhigh", "max"}:
-                raise HTTPException(status_code=400, detail="Unsupported MiniMax-M3.1-Flash effort")
+                raise HTTPException(status_code=400, detail=f"Unsupported {openai_model} effort")
             # extra_body also supports effort values newer than the pinned SDK.
             openai_request.setdefault("extra_body", {})["reasoning_effort"] = effort
 

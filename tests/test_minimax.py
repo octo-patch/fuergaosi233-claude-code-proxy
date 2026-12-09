@@ -192,12 +192,13 @@ async def test_default_http_payload(monkeypatch, base_url, stream, model):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("effort", ["low", "medium", "high", "xhigh", "max"])
 @pytest.mark.parametrize("stream", [False, True])
-async def test_flash_effort_http_payload(monkeypatch, effort, stream):
+@pytest.mark.parametrize("model", ["claude-sonnet", "MiniMax-M4"])
+async def test_adaptive_effort_http_payload(monkeypatch, effort, stream, model):
     async with proxy(monkeypatch) as (client, captured):
         response = await client.post(
             "/v1/messages",
             json=request_body(
-                stream=stream, thinking={"type": "adaptive"}, output_config={"effort": effort}
+                model, stream=stream, thinking={"type": "adaptive"}, output_config={"effort": effort}
             ),
         )
         assert response.status_code == 200
@@ -218,9 +219,10 @@ async def test_flash_effort_http_payload(monkeypatch, effort, stream):
         {"output_config": {"effort": {"invalid": True}}},
     ],
 )
-async def test_invalid_flash_controls_never_reach_transport(monkeypatch, extra):
+@pytest.mark.parametrize("model", ["claude-sonnet", "MiniMax-M4"])
+async def test_invalid_adaptive_controls_never_reach_transport(monkeypatch, extra, model):
     async with proxy(monkeypatch) as (client, captured):
-        response = await client.post("/v1/messages", json=request_body(**extra))
+        response = await client.post("/v1/messages", json=request_body(model, **extra))
         assert response.status_code == 400
         assert captured == []
 
